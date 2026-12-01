@@ -32,6 +32,10 @@ const FROM_EMAIL = process.env.FROM_EMAIL;
 const ORG_NAME = process.env.ORG_NAME ?? "";
 const LOGO_URL = process.env.LOGO_URL ?? "";
 const WALLET_URL = (process.env.WALLET_URL ?? "").replace(/\/+$/, "");
+// The alpha terms of use and the privacy notice, linked in the email's
+// footer when the deployment has them
+const TERMS_URL = process.env.TERMS_URL ?? "";
+const PRIVACY_URL = process.env.PRIVACY_URL ?? "";
 // At most this many recovery emails per address per window
 const MAX_SENDS = Number(process.env.MAX_SENDS ?? "3");
 const WINDOW_SECONDS = Number(process.env.WINDOW_SECONDS ?? "3600");
@@ -120,11 +124,28 @@ async function status(event) {
 function emailBody({ code }) {
     // The wallet's pages are # addresses; a path would open its plain address
     const link = WALLET_URL ? `${WALLET_URL}/#/forgot` : "";
+    // The footer every account email ends with (the other three are the
+    // registration state machine's, in template.yaml)
+    const hosted = `${ORG_NAME}, hosted by Strada Education Foundation`;
+    const why = "You're getting this because this address was used to sign up for the Learner Credential Wallet alpha.";
+    const textFoot =
+        `${hosted}.` +
+        (TERMS_URL ? ` Alpha terms of use: ${TERMS_URL}` : "") +
+        (PRIVACY_URL ? ` Privacy notice: ${PRIVACY_URL}` : "") +
+        ` ${why}`;
+    const footLink = (url, label) => ` &middot; <a href='${escapeHtml(url)}' style='color:#6b7280;'>${label}</a>`;
+    const htmlFoot =
+        escapeHtml(hosted) +
+        (TERMS_URL ? footLink(TERMS_URL, "Alpha terms of use") : "") +
+        (PRIVACY_URL ? footLink(PRIVACY_URL, "Privacy notice") : "") +
+        `. ${why}`;
     const text =
-        "You asked to recover your Learner Credential Wallet account.\n\n" +
+        "Recover your account\n\n" +
+        "You asked to recover your Learner Credential Wallet alpha account. " +
         `Your recovery code is:\n\n${code}\n\n` +
-        (link ? `Enter it at ${link}, then choose a new password.\n\n` : "Enter it on the wallet's recovery page, then choose a new password.\n\n") +
-        "If you did not ask for this, you can ignore this email; your account has not changed.";
+        (link ? `Enter it on the recovery page (${link}), then choose a new password.\n\n` : "Enter it on the recovery page, then choose a new password.\n\n") +
+        "If you didn't ask for this, you can ignore this email. Nothing about your account has changed.\n\n" +
+        textFoot;
     const html =
         "<!doctype html><html><body style='margin:0;padding:0;background:#f3f4f6;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#1f2937;'>" +
         "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' style='background:#f3f4f6;padding:24px 0;'><tr><td align='center'>" +
@@ -133,12 +154,12 @@ function emailBody({ code }) {
         `<span style='font-size:16px;font-weight:600;vertical-align:middle;margin-left:10px;'>${escapeHtml(ORG_NAME)}</span></td></tr>` +
         "<tr><td style='padding:8px 32px 32px 32px;font-size:16px;line-height:1.5;'>" +
         "<h1 style='font-size:22px;margin:16px 0;'>Recover your account</h1>" +
-        "<p>You asked to recover your Learner Credential Wallet account. Your recovery code is:</p>" +
+        "<p>You asked to recover your Learner Credential Wallet alpha account. Your recovery code is:</p>" +
         `<p style='margin:20px 0;padding:14px 16px;background:#f3f4f6;border-radius:8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;word-break:break-all;'>${escapeHtml(code)}</p>` +
-        (link ? `<p>Enter it on the <a href='${escapeHtml(link)}'>recovery page</a>, then choose a new password.</p>` : "<p>Enter it on the wallet's recovery page, then choose a new password.</p>") +
-        "<p style='font-size:14px;color:#6b7280;'>If you did not ask for this, you can ignore this email; your account has not changed.</p>" +
+        (link ? `<p>Enter it on the <a href='${escapeHtml(link)}'>recovery page</a>, then choose a new password.</p>` : "<p>Enter it on the recovery page, then choose a new password.</p>") +
+        "<p style='font-size:14px;color:#6b7280;'>If you didn't ask for this, you can ignore this email. Nothing about your account has changed.</p>" +
         "</td></tr>" +
-        `<tr><td style='padding:16px 32px;border-top:1px solid #e5e7eb;font-size:13px;color:#6b7280;'>${escapeHtml(ORG_NAME)} &middot; Learner Credential Wallet</td></tr>` +
+        `<tr><td style='padding:16px 32px;border-top:1px solid #e5e7eb;font-size:13px;color:#6b7280;'>${htmlFoot}</td></tr>` +
         "</table></td></tr></table></body></html>";
     return { text, html };
 }
@@ -207,7 +228,7 @@ async function forgot(event) {
                 Destination: { ToAddresses: [email] },
                 Content: {
                     Simple: {
-                        Subject: { Data: "Your Learner Credential Wallet recovery code" },
+                        Subject: { Data: "Your Learner Credential Wallet alpha recovery code" },
                         Body: { Text: { Data: text }, Html: { Data: html } }
                     }
                 }

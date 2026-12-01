@@ -26,6 +26,21 @@ Parameters:
     Type: String
     Description: The organisation named in the emails and the confirmation page.
     Default: Digital Credentials Commons
+  WelcomeUrl:
+    Type: String
+    Description: >
+      The welcome site's URL, without a trailing slash. The wallet-ready
+      email links its feedback page (/feedback?from=ready-email). Empty: the
+      email asks for feedback with no link.
+    Default: ''
+  TermsUrl:
+    Type: String
+    Description: The alpha terms of use, linked in the footer of every email. Empty leaves the link out.
+    Default: ''
+  PrivacyUrl:
+    Type: String
+    Description: The privacy notice, linked in the footer of every email. Empty leaves the link out.
+    Default: ''
   LogoUrl:
     Type: String
     Description: The organisation's logo, shown in the emails and the confirmation page.
@@ -76,6 +91,11 @@ Parameters:
       SecureString); see the README.
     Default: /lcw/registration-codes/api-key
     AllowedPattern: ^/[A-Za-z0-9_./-]+$
+
+Conditions:
+  HasWelcomeUrl: !Not [!Equals [!Ref WelcomeUrl, '']]
+  HasTermsUrl: !Not [!Equals [!Ref TermsUrl, '']]
+  HasPrivacyUrl: !Not [!Equals [!Ref PrivacyUrl, '']]
 
 Resources:
   ConfirmationHttpApi:
@@ -367,10 +387,35 @@ Resources:
           <table role='presentation' width='560' cellpadding='0' cellspacing='0' style='max-width:560px;width:100%;background:#ffffff;border-radius:12px;border:1px solid #e5e7eb;'>
           <tr><td style='padding:24px 32px 8px 32px;'><img src='${LogoUrl}' alt='' width='44' height='44' style='vertical-align:middle;border:0;'><span style='font-size:16px;font-weight:600;vertical-align:middle;margin-left:10px;'>${OrgName}</span></td></tr>
           <tr><td style='padding:8px 32px 32px 32px;font-size:16px;line-height:1.5;'>
-        EmailFoot: !Sub >-
-          </td></tr>
-          <tr><td style='padding:16px 32px;border-top:1px solid #e5e7eb;font-size:13px;color:#6b7280;'>${OrgName} &middot; Learner Credential Wallet</td></tr>
-          </table></td></tr></table></body></html>
+        # The footer names the organisation, links the terms and the privacy
+        # notice when the deployment has them, and says why the email came.
+        # src/lcw-recovery builds the same footer for the recovery email.
+        EmailFoot: !Join
+          - ''
+          - - "</td></tr><tr><td style='padding:16px 32px;border-top:1px solid #e5e7eb;font-size:13px;color:#6b7280;'>"
+            - !Sub "${OrgName}, hosted by Strada Education Foundation"
+            - !If [HasTermsUrl, !Sub " &middot; <a href='${TermsUrl}' style='color:#6b7280;'>Alpha terms of use</a>", '']
+            - !If [HasPrivacyUrl, !Sub " &middot; <a href='${PrivacyUrl}' style='color:#6b7280;'>Privacy notice</a>", '']
+            - ". You're getting this because this address was used to sign up for the Learner Credential Wallet alpha."
+            - "</td></tr></table></td></tr></table></body></html>"
+        # The same footer for the plain-text versions. One line: a line
+        # break here would break the definition's JSON.
+        TextFoot: !Join
+          - ''
+          - - !Sub "${OrgName}, hosted by Strada Education Foundation."
+            - !If [HasTermsUrl, !Sub " Alpha terms of use: ${TermsUrl}", '']
+            - !If [HasPrivacyUrl, !Sub " Privacy notice: ${PrivacyUrl}", '']
+            - " You're getting this because this address was used to sign up for the Learner Credential Wallet alpha."
+        # Where the wallet-ready email sends feedback: the welcome site's
+        # feedback page, which records ?from=ready-email as the source
+        FeedbackHtml: !If
+          - HasWelcomeUrl
+          - !Sub "tell us: <a href='${WelcomeUrl}/feedback?from=ready-email' style='font-weight:600;'>Share feedback</a><br>"
+          - 'tell us.'
+        FeedbackText: !If
+          - HasWelcomeUrl
+          - !Sub "tell us: ${WelcomeUrl}/feedback?from=ready-email"
+          - 'tell us.'
         ButtonStyle: display:inline-block;background:#4f46e5;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600;
         CreateAccountFunctionArn: !GetAtt LcwCreateAccountFunction.Arn
         FromEmail: !Ref FromEmail
@@ -390,16 +435,20 @@ Resources:
               Content:
                 Simple:
                   Subject:
-                    Data: Please confirm your email address
+                    Data: Confirm your email for the Learner Credential Wallet alpha
                   Body:
+                    # Both bodies are JSONata strings in double quotes (the
+                    # wording has apostrophes); \n is JSONata's line break
                     Text:
-                      Data: "{% 'Please confirm your email address to finish setting up your Learner Credential Wallet by opening this link: ${ConfirmUrl}?token=' & $encodeUrlComponent($states.context.Task.Token) %}"
+                      Data: >-
+                        {% "Confirm your email address\n\nThanks for joining the Learner Credential Wallet alpha. Please confirm this is your email address to finish setting up your account.\n\nConfirm my email: ${ConfirmUrl}?token=" & $encodeUrlComponent($states.context.Task.Token) & "\n\nRemember: the alpha is for testing only, so use our test badge, not your real badges or certificates. Once you're in, use the Share feedback button in the wallet to tell us what works and what doesn't.\n\nIf you didn't sign up, you can ignore this email.\n\n${TextFoot}" %}
                     Html:
                       Data: >-
                         {% "${EmailHead}<h1 style='font-size:22px;margin:16px 0;'>Confirm your email address</h1>
-                        <p>Thank you for registering for a Learner Credential Wallet. Please confirm that this is your email address to finish setting up your account.</p>
+                        <p>Thanks for joining the Learner Credential Wallet alpha. Please confirm this is your email address to finish setting up your account.</p>
                         <p style='margin:24px 0;'><a href='${ConfirmUrl}?token=" & $encodeUrlComponent($states.context.Task.Token) & "' style='${ButtonStyle}'>Confirm my email</a></p>
-                        <p style='font-size:14px;color:#6b7280;'>If you did not register, you can ignore this email.</p>${EmailFoot}" %}
+                        <p>Remember: the alpha is for testing only, so use our test badge, not your real badges or certificates. Once you're in, use the Share feedback button in the wallet to tell us what works and what doesn't.</p>
+                        <p style='font-size:14px;color:#6b7280;'>If you didn't sign up, you can ignore this email.</p>${EmailFoot}" %}
             Next: CreateAccount
           # Writes the account row and closes a limited registration code,
           # in one transaction (src/lcw-create-account). confirmationKey is
@@ -443,15 +492,17 @@ Resources:
               Content:
                 Simple:
                   Subject:
-                    Data: Your wallet could not be set up
+                    Data: Your alpha wallet could not be set up
                   Body:
                     Text:
-                      Data: "Your Learner Credential Wallet account could not be set up: the registration code you used has already been used for another account. To ask for a new code, reply to this email."
+                      Data: |-
+                        We couldn't set up your Learner Credential Wallet alpha account: your registration code has already been used to set up another account. If you set that one up, sign in to it. If not, reply to this email and we'll help you get set up. Thanks for helping us test the alpha.
+
+                        ${TextFoot}
                     Html:
                       Data: >-
-                        ${EmailHead}<h1 style='font-size:22px;margin:16px 0;'>Your wallet could not be set up</h1>
-                        <p>Your Learner Credential Wallet account could not be set up: the registration code you used has already been used for another account.</p>
-                        <p>To ask for a new code, reply to this email.</p>${EmailFoot}
+                        ${EmailHead}<p>We couldn't set up your Learner Credential Wallet alpha account: your registration code has already been used to set up another account.
+                        If you set that one up, sign in to it. If not, reply to this email and we'll help you get set up. Thanks for helping us test the alpha.</p>${EmailFoot}
             End: true
           SendEmailConf:
             Type: Task
@@ -464,15 +515,36 @@ Resources:
               Content:
                 Simple:
                   Subject:
-                    Data: Your wallet is ready
+                    Data: Your alpha wallet is ready
                   Body:
                     Text:
-                      Data: "You have been registered! Open your wallet at ${WalletUrl}/#/login and sign in with your email and the password you chose."
+                      Data: |-
+                        Your alpha wallet is ready
+
+                        Thanks for helping us test the Learner Credential Wallet. Sign in with your email address and the password you chose.
+
+                        Open my wallet: ${WalletUrl}/#/login
+
+                        A few things to know:
+
+                        - The alpha is an early version, for testing only. Your wallet will offer you our test badge: use it instead of your real badges or certificates.
+
+                        - Some things won't work as they should yet. When something goes wrong or confuses you, ${FeedbackText} Your feedback shapes what we build next.
+
+                        - When the alpha ends, we delete every account and everything in it. We'll email you before then, so you can download a copy of what's in your wallet.
+
+                        ${TextFoot}
                     Html:
                       Data: >-
-                        ${EmailHead}<h1 style='font-size:22px;margin:16px 0;'>Your wallet is ready</h1>
-                        <p>Your Learner Credential Wallet account is set up. Sign in with your email address and the password you chose.</p>
-                        <p style='margin:24px 0;'><a href='${WalletUrl}/#/login' style='${ButtonStyle}'>Open my wallet</a></p>${EmailFoot}
+                        ${EmailHead}<h1 style='font-size:22px;margin:16px 0;'>Your alpha wallet is ready</h1>
+                        <p>Thanks for helping us test the Learner Credential Wallet. Sign in with your email address and the password you chose.</p>
+                        <p style='margin:24px 0;'><a href='${WalletUrl}/#/login' style='${ButtonStyle}'>Open my wallet</a></p>
+                        <p>A few things to know:</p>
+                        <ul style='margin:0;padding-left:20px;'>
+                        <li style='margin-bottom:8px;'>The alpha is an early version, for testing only. Your wallet will offer you our test badge: use it instead of your real badges or certificates.</li>
+                        <li style='margin-bottom:8px;'>Some things won't work as they should yet. When something goes wrong or confuses you, ${FeedbackHtml} Your feedback shapes what we build next.</li>
+                        <li>When the alpha ends, we delete every account and everything in it. We'll email you before then, so you can download a copy of what's in your wallet.</li>
+                        </ul>${EmailFoot}
             End: true
 
   AccountsTable:
@@ -559,6 +631,8 @@ Resources:
           ORG_NAME: !Ref OrgName
           LOGO_URL: !Ref LogoUrl
           WALLET_URL: !Ref WalletUrl
+          TERMS_URL: !Ref TermsUrl
+          PRIVACY_URL: !Ref PrivacyUrl
           # As on the login function: the verifier's did:webvh log cap, 8 MiB
           WEBVH_MAX_LOG_BYTES: "8388608"
       Policies:

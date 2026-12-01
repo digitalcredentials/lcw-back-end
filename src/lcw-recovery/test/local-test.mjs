@@ -15,6 +15,8 @@ process.env.RECOVERY_KEY_ID = "key-1";
 process.env.FROM_EMAIL = "wallet@example.org";
 process.env.ORG_NAME = "Example Org";
 process.env.WALLET_URL = "https://wallet.example.org";
+process.env.TERMS_URL = "https://example.org/terms";
+process.env.PRIVACY_URL = "https://example.org/privacy";
 process.env.MAX_SENDS = "2";
 const { handler } = await import("../index.mjs");
 
@@ -128,6 +130,18 @@ check("forgot mails the code to the registered address", res.statusCode === 202 
 check("the recovery email links the wallet's recovery page by its # address",
   sends[0].args[0].input.Content.Simple.Body.Text.Data.includes("https://wallet.example.org/#/forgot") &&
   sends[0].args[0].input.Content.Simple.Body.Html.Data.includes("https://wallet.example.org/#/forgot"));
+{
+  const { Subject, Body } = sends[0].args[0].input.Content.Simple;
+  check("the recovery email says it is the alpha's", Subject.Data === "Your Learner Credential Wallet alpha recovery code" &&
+    [Body.Text.Data, Body.Html.Data].every((body) => body.includes("You asked to recover your Learner Credential Wallet alpha account.") &&
+      body.includes("If you didn't ask for this, you can ignore this email. Nothing about your account has changed.")));
+  check("the recovery email ends with the footer, in both versions",
+    [Body.Text.Data, Body.Html.Data].every((body) => body.includes("Example Org, hosted by Strada Education Foundation") &&
+      body.includes("You're getting this because this address was used to sign up for the Learner Credential Wallet alpha.")));
+  check("the footer links the terms and the privacy notice the deployment sets",
+    Body.Text.Data.includes("Alpha terms of use: https://example.org/terms") && Body.Text.Data.includes("Privacy notice: https://example.org/privacy") &&
+    Body.Html.Data.includes("<a href='https://example.org/terms'") && Body.Html.Data.includes("<a href='https://example.org/privacy'"));
+}
 const answered = res.body;
 
 reset({ registered: false });
