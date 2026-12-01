@@ -191,6 +191,15 @@ A registration flow and a zCap-authenticated login endpoint:
   `james.chartrand@dccommons.org`). CloudFormation cannot activate a receipt
   rule set, so after the first deploy run
   `aws ses set-active-receipt-rule-set --rule-set-name lcw-sandbox-inbound`.
+- **`WelcomeUrl`** — the welcome site's URL, without a trailing slash
+  (the alpha's is `https://welcome.alpha.lcw.app`). The wallet-ready email
+  links its feedback page, `<WelcomeUrl>/feedback?from=ready-email`. Empty
+  (the default, and the sandbox's setting): the email asks for feedback
+  with no link.
+- **`TermsUrl`** / **`PrivacyUrl`** — the alpha terms of use and the
+  privacy notice, linked in the footer of all four account emails
+  (confirm, wallet ready, could not be set up, recovery). Empty (the
+  default) leaves that link out.
 - **`CouponsTableName`** — the PWS server's coupon table (default
   `pws-coupons`), in the same account and region. Registration codes are
   its rows; there is no registration code parameter. A deployment's shared
