@@ -20,9 +20,9 @@ const ORG_NAME = process.env.ORG_NAME ?? "Digital Credentials Commons";
 // The round mark: the page's tab icon
 const LOGO_URL = process.env.LOGO_URL ?? "https://digitalcredentials.github.io/badge-assets/dcc-commons-mark.png";
 // The stacked logo (mark with the name under it, one image) at the top of
-// the page, as at the top of the emails (template.yaml's EmailHead): the
-// double-size file, shown at half its width
-const HEADER_LOGO_URL = process.env.HEADER_LOGO_URL ?? "https://digitalcredentials.github.io/badge-assets/dcc-lockup-stacked-full@2x.png";
+// the page, as at the top of the emails (template.yaml's EmailHead). The
+// file is several times the width it is shown at, which keeps it sharp.
+const HEADER_LOGO_URL = process.env.HEADER_LOGO_URL ?? "https://digitalcredentials.github.io/badge-assets/dcc-lockup-stacked-full.png";
 const HEADER_LOGO_WIDTH = 120;
 const TABLE_NAME = process.env.TABLE_NAME ?? "lcw-accounts";
 const CONFIRMATION_INDEX = "confirmationKey-index";

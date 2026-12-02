@@ -193,12 +193,16 @@ A registration flow and a zCap-authenticated login endpoint:
   `aws ses set-active-receipt-rule-set --rule-set-name lcw-sandbox-inbound`.
 - **`HeaderLogoUrl`** — the organisation's stacked logo (the mark with the
   name under it, as one image), shown at the top of all four account emails
-  and of the confirmation page (default: `dcc-lockup-stacked-full@2x.png`
+  and of the confirmation page (default: `dcc-lockup-stacked-full.png`
   in [badge-assets](https://github.com/digitalcredentials/badge-assets)).
   One image, so the name cannot wrap onto a line of its own on a phone, as
-  the typed name beside the mark did. It is the double-size file, shown at
-  half its width so it stays sharp on a phone. Its alternative text is
-  **`OrgName`**, which an email app that blocks images shows in its place.
+  the typed name beside the mark did. It is shown 120 pixels wide, from a
+  file several times that, so it stays sharp on a phone. Its alternative
+  text is **`OrgName`**, which an email app that blocks images shows in its
+  place. In the emails its cell has a white background of its own, which
+  cannot be seen on the white card: it keeps the logo's dark name readable
+  where a mail app's dark mode darkens the card (not yet checked in a real
+  mail app).
   **`LogoUrl`**, the round mark alone, is now only the confirmation page's
   tab icon.
 - **`WelcomeUrl`** — the welcome site's URL, without a trailing slash

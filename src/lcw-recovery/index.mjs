@@ -32,7 +32,8 @@ const FROM_EMAIL = process.env.FROM_EMAIL;
 const ORG_NAME = process.env.ORG_NAME ?? "";
 // The stacked logo (mark with the name under it, one image) at the top of
 // the email, as at the top of the other account emails (template.yaml's
-// EmailHead): the double-size file, shown at half its width
+// EmailHead, which says why its cell has a white background of its own).
+// The file is several times the width it is shown at, which keeps it sharp.
 const HEADER_LOGO_URL = process.env.HEADER_LOGO_URL ?? "";
 const HEADER_LOGO_WIDTH = 120;
 const WALLET_URL = (process.env.WALLET_URL ?? "").replace(/\/+$/, "");
@@ -158,11 +159,12 @@ function emailBody({ code }) {
         // The name is in the image, and is its alt text: an email app that
         // blocks images shows it in the image's place. With no logo set,
         // the name is typed.
-        `<tr><td style='padding:24px 32px 8px 32px;'>${
-            HEADER_LOGO_URL
-                ? `<img src='${escapeHtml(HEADER_LOGO_URL)}' alt='${escapeHtml(ORG_NAME)}' width='${HEADER_LOGO_WIDTH}' style='display:block;width:${HEADER_LOGO_WIDTH}px;height:auto;border:0;font-size:16px;font-weight:600;color:#1f2937;'>`
-                : `<span style='font-size:16px;font-weight:600;'>${escapeHtml(ORG_NAME)}</span>`
-        }</td></tr>` +
+        (HEADER_LOGO_URL
+            ? "<tr><td style='padding:16px 24px 0 24px;'><table role='presentation' cellpadding='0' cellspacing='0'><tr>" +
+              "<td style='padding:8px;border-radius:10px;background-color:#ffffff;background-image:linear-gradient(#ffffff,#ffffff);'>" +
+              `<img src='${escapeHtml(HEADER_LOGO_URL)}' alt='${escapeHtml(ORG_NAME)}' width='${HEADER_LOGO_WIDTH}' style='display:block;width:${HEADER_LOGO_WIDTH}px;height:auto;border:0;font-size:16px;font-weight:600;color:#1f2937;'>` +
+              "</td></tr></table></td></tr>"
+            : `<tr><td style='padding:24px 32px 8px 32px;'><span style='font-size:16px;font-weight:600;'>${escapeHtml(ORG_NAME)}</span></td></tr>`) +
         "<tr><td style='padding:8px 32px 32px 32px;font-size:16px;line-height:1.5;'>" +
         "<h1 style='font-size:22px;margin:16px 0;'>Recover your account</h1>" +
         "<p>You asked to recover your Learner Credential Wallet alpha account. Your recovery code is:</p>" +

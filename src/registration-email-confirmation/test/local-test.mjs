@@ -32,7 +32,7 @@ test("the page's header is the stacked logo alone, and its tab icon stays the ro
   const { body } = await handler(confirmEvent(""));
   // One image, with the organisation's name as its alt text: nothing typed
   // beside it that could wrap under it on a phone
-  assert.match(body, /<img src="https:\/\/digitalcredentials\.github\.io\/badge-assets\/dcc-lockup-stacked-full@2x\.png" alt="Digital Credentials Commons" width="120"/);
+  assert.match(body, /<img src="https:\/\/digitalcredentials\.github\.io\/badge-assets\/dcc-lockup-stacked-full\.png" alt="Digital Credentials Commons" width="120"/);
   assert.equal((body.match(/<img /g) ?? []).length, 1);
   assert.doesNotMatch(body, /<img[^>]*>\s*<span/);
   assert.match(body, /<link rel="icon" href="https:\/\/digitalcredentials\.github\.io\/badge-assets\/dcc-commons-mark\.png">/);

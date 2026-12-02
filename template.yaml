@@ -56,9 +56,9 @@ Parameters:
       The organisation's stacked logo (the mark with the name under it, one
       image), shown at the top of every account email and of the
       confirmation page. One image, so the name cannot wrap onto a line of
-      its own on a phone. The double-size file: it is shown at half its
-      width, which keeps it sharp on a phone's screen.
-    Default: https://digitalcredentials.github.io/badge-assets/dcc-lockup-stacked-full@2x.png
+      its own on a phone. It is shown 120 pixels wide; the file is several
+      times that, which keeps it sharp on a phone's screen.
+    Default: https://digitalcredentials.github.io/badge-assets/dcc-lockup-stacked-full.png
   HostedZoneId:
     Type: String
     Description: Route 53 hosted zone id for DomainName.
@@ -394,17 +394,28 @@ Resources:
         WalletUrl: !Ref WalletUrl
         # The HTML emails share one layout: the organisation's stacked logo
         # at the top (its name is in the image, and is the image's alt text,
-        # which an email app that blocks images shows in its place, styled
-        # here as the name was when it was typed), a footer at the bottom.
-        # src/lcw-recovery and src/registration-email-confirmation draw the
-        # same header, at the same width. CloudFormation pastes these into
-        # the JSON-serialized definition verbatim, so they use single-quoted
-        # attributes only: a double quote would end the JSON string.
+        # which an email app that blocks images can show in its place,
+        # styled here as the name was when it was typed), a footer at the
+        # bottom.
+        # The logo's cell has a white background of its own, which cannot be
+        # seen on the white card. It is there for a mail app's dark mode,
+        # which darkens the card and leaves images as they are: the logo's
+        # name is dark blue on a transparent background, and would be dark
+        # on dark. The white is given twice, as a colour and as a gradient:
+        # Gmail's app is reported to darken a background colour and to leave
+        # a background image as it is. (From published reports; not checked
+        # here in a real mail app.)
+        # src/lcw-recovery draws the same header; so does
+        # src/registration-email-confirmation, without the white cell (a
+        # browser does not recolour a page).
+        # CloudFormation pastes these into the JSON-serialized definition
+        # verbatim, so they use single-quoted attributes only: a double
+        # quote would end the JSON string.
         EmailHead: !Sub >-
           <!doctype html><html><body style='margin:0;padding:0;background:#f3f4f6;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#1f2937;'>
           <table role='presentation' width='100%' cellpadding='0' cellspacing='0' style='background:#f3f4f6;padding:24px 0;'><tr><td align='center'>
           <table role='presentation' width='560' cellpadding='0' cellspacing='0' style='max-width:560px;width:100%;background:#ffffff;border-radius:12px;border:1px solid #e5e7eb;'>
-          <tr><td style='padding:24px 32px 8px 32px;'><img src='${HeaderLogoUrl}' alt='${OrgName}' width='120' style='display:block;width:120px;height:auto;border:0;font-size:16px;font-weight:600;color:#1f2937;'></td></tr>
+          <tr><td style='padding:16px 24px 0 24px;'><table role='presentation' cellpadding='0' cellspacing='0'><tr><td style='padding:8px;border-radius:10px;background-color:#ffffff;background-image:linear-gradient(#ffffff,#ffffff);'><img src='${HeaderLogoUrl}' alt='${OrgName}' width='120' style='display:block;width:120px;height:auto;border:0;font-size:16px;font-weight:600;color:#1f2937;'></td></tr></table></td></tr>
           <tr><td style='padding:8px 32px 32px 32px;font-size:16px;line-height:1.5;'>
         # The footer names the organisation, links the terms and the privacy
         # notice when the deployment has them, and says why the email came.

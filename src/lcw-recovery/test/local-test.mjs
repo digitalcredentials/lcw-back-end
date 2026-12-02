@@ -14,7 +14,7 @@ import { mockClient } from "aws-sdk-client-mock";
 process.env.RECOVERY_KEY_ID = "key-1";
 process.env.FROM_EMAIL = "wallet@example.org";
 process.env.ORG_NAME = "Example Org";
-process.env.HEADER_LOGO_URL = "https://assets.example.org/stacked@2x.png";
+process.env.HEADER_LOGO_URL = "https://assets.example.org/stacked.png";
 process.env.WALLET_URL = "https://wallet.example.org";
 process.env.TERMS_URL = "https://example.org/terms";
 process.env.PRIVACY_URL = "https://example.org/privacy";
@@ -143,8 +143,14 @@ check("the recovery email links the wallet's recovery page by its # address",
   // text for an email app that blocks images), so nothing beside it can
   // wrap under it on a phone
   check("the recovery email's header is the stacked logo alone, with the organisation's name as its alt text",
-    Body.Html.Data.includes("<img src='https://assets.example.org/stacked@2x.png' alt='Example Org' width='120'") &&
+    Body.Html.Data.includes("<img src='https://assets.example.org/stacked.png' alt='Example Org' width='120'") &&
     !/<img[^>]*>\s*<span/.test(Body.Html.Data) && (Body.Html.Data.match(/<img /g) ?? []).length === 1);
+  // A mail app's dark mode darkens the card and leaves images as they are;
+  // the logo's name is dark, so the logo's cell has a white background of
+  // its own, given as a colour and as a gradient (template.yaml's EmailHead
+  // says why)
+  check("the logo's cell has a white background, given as a colour and as a gradient",
+    /<td style='padding:8px;border-radius:10px;background-color:#ffffff;background-image:linear-gradient\(#ffffff,#ffffff\);'><img /.test(Body.Html.Data));
   check("the recovery email carries no feedback link (it is a security email)",
     !/feedback/i.test(Body.Html.Data) && !/feedback/i.test(Body.Text.Data));
   check("the footer links the terms and the privacy notice the deployment sets",
