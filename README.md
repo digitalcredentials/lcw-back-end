@@ -191,11 +191,29 @@ A registration flow and a zCap-authenticated login endpoint:
   `james.chartrand@dccommons.org`). CloudFormation cannot activate a receipt
   rule set, so after the first deploy run
   `aws ses set-active-receipt-rule-set --rule-set-name lcw-sandbox-inbound`.
+- **`HeaderLogoUrl`** — the organisation's stacked logo (the mark with the
+  name under it, as one image), shown at the top of all four account emails
+  and of the confirmation page (default: `dcc-lockup-stacked-full.png`
+  in [badge-assets](https://github.com/digitalcredentials/badge-assets)).
+  One image, so the name cannot wrap onto a line of its own on a phone, as
+  the typed name beside the mark did. It is shown 120 pixels wide, from a
+  file several times that, so it stays sharp on a phone. Its alternative
+  text is **`OrgName`**, which an email app that blocks images shows in its
+  place. In the emails its cell has a white background of its own, which
+  cannot be seen on the white card: it keeps the logo's dark name readable
+  where a mail app's dark mode darkens the card (not yet checked in a real
+  mail app).
+  **`LogoUrl`**, the round mark alone, is now only the confirmation page's
+  tab icon.
 - **`WelcomeUrl`** — the welcome site's URL, without a trailing slash
   (the alpha's is `https://welcome.alpha.lcw.app`). The wallet-ready email
   links its feedback page, `<WelcomeUrl>/feedback?from=ready-email`. Empty
   (the default, and the sandbox's setting): the email asks for feedback
-  with no link.
+  with no link. The confirm email links the same page
+  (`?from=confirm-email`), so that someone whose confirmation or set-up
+  goes wrong, and who never reaches the wallet's own Share feedback
+  button, can still tell us; without `WelcomeUrl` it names that button, as
+  before. The recovery email has no feedback link: it is a security email.
 - **`TermsUrl`** / **`PrivacyUrl`** — the alpha terms of use and the
   privacy notice, linked in the footer of all four account emails
   (confirm, wallet ready, could not be set up, recovery). Empty (the

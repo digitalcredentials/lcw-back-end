@@ -24,8 +24,13 @@ Parameters:
     Default: https://lcw-sandbox.org
   OrgName:
     Type: String
-    Description: The organisation named in the emails and the confirmation page.
+    Description: >
+      The organisation named in the emails and the confirmation page: in
+      their footers, and as the alternative text of the logo at their top.
+      It is written into the emails' markup as it is, so it must hold no
+      quotation mark or apostrophe.
     Default: Digital Credentials Commons
+    AllowedPattern: ^[^"'<>&\\]*$
   WelcomeUrl:
     Type: String
     Description: >
@@ -43,8 +48,17 @@ Parameters:
     Default: ''
   LogoUrl:
     Type: String
-    Description: The organisation's logo, shown in the emails and the confirmation page.
+    Description: The organisation's round mark, used as the confirmation page's tab icon.
     Default: https://digitalcredentials.github.io/badge-assets/dcc-commons-mark.png
+  HeaderLogoUrl:
+    Type: String
+    Description: >
+      The organisation's stacked logo (the mark with the name under it, one
+      image), shown at the top of every account email and of the
+      confirmation page. One image, so the name cannot wrap onto a line of
+      its own on a phone. It is shown 120 pixels wide; the file is several
+      times that, which keeps it sharp on a phone's screen.
+    Default: https://digitalcredentials.github.io/badge-assets/dcc-lockup-stacked-full.png
   HostedZoneId:
     Type: String
     Description: Route 53 hosted zone id for DomainName.
@@ -135,6 +149,7 @@ Resources:
           WALLET_URL: !Ref WalletUrl
           ORG_NAME: !Ref OrgName
           LOGO_URL: !Ref LogoUrl
+          HEADER_LOGO_URL: !Ref HeaderLogoUrl
           TABLE_NAME: !Ref AccountsTable
       Policies:
         - Statement:
@@ -377,15 +392,30 @@ Resources:
       DefinitionSubstitutions:
         ConfirmUrl: !Sub https://${ConfirmationHttpApi}.execute-api.${AWS::Region}.amazonaws.com/confirm
         WalletUrl: !Ref WalletUrl
-        # The HTML emails share one layout: the organisation's logo and name
-        # at the top, a footer at the bottom. CloudFormation pastes these into
-        # the JSON-serialized definition verbatim, so they use single-quoted
-        # attributes only: a double quote would end the JSON string.
+        # The HTML emails share one layout: the organisation's stacked logo
+        # at the top (its name is in the image, and is the image's alt text,
+        # which an email app that blocks images can show in its place,
+        # styled here as the name was when it was typed), a footer at the
+        # bottom.
+        # The logo's cell has a white background of its own, which cannot be
+        # seen on the white card. It is there for a mail app's dark mode,
+        # which darkens the card and leaves images as they are: the logo's
+        # name is dark blue on a transparent background, and would be dark
+        # on dark. The white is given twice, as a colour and as a gradient:
+        # Gmail's app is reported to darken a background colour and to leave
+        # a background image as it is. (From published reports; not checked
+        # here in a real mail app.)
+        # src/lcw-recovery draws the same header; so does
+        # src/registration-email-confirmation, without the white cell (a
+        # browser does not recolour a page).
+        # CloudFormation pastes these into the JSON-serialized definition
+        # verbatim, so they use single-quoted attributes only: a double
+        # quote would end the JSON string.
         EmailHead: !Sub >-
           <!doctype html><html><body style='margin:0;padding:0;background:#f3f4f6;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#1f2937;'>
           <table role='presentation' width='100%' cellpadding='0' cellspacing='0' style='background:#f3f4f6;padding:24px 0;'><tr><td align='center'>
           <table role='presentation' width='560' cellpadding='0' cellspacing='0' style='max-width:560px;width:100%;background:#ffffff;border-radius:12px;border:1px solid #e5e7eb;'>
-          <tr><td style='padding:24px 32px 8px 32px;'><img src='${LogoUrl}' alt='' width='44' height='44' style='vertical-align:middle;border:0;'><span style='font-size:16px;font-weight:600;vertical-align:middle;margin-left:10px;'>${OrgName}</span></td></tr>
+          <tr><td style='padding:16px 24px 0 24px;'><table role='presentation' cellpadding='0' cellspacing='0'><tr><td style='padding:8px;border-radius:10px;background-color:#ffffff;background-image:linear-gradient(#ffffff,#ffffff);'><img src='${HeaderLogoUrl}' alt='${OrgName}' width='120' style='display:block;width:120px;height:auto;border:0;font-size:16px;font-weight:600;color:#1f2937;'></td></tr></table></td></tr>
           <tr><td style='padding:8px 32px 32px 32px;font-size:16px;line-height:1.5;'>
         # The footer names the organisation, links the terms and the privacy
         # notice when the deployment has them, and says why the email came.
@@ -416,6 +446,19 @@ Resources:
           - HasWelcomeUrl
           - !Sub "tell us: ${WelcomeUrl}/feedback?from=ready-email"
           - 'tell us.'
+        # The confirm email's sentence about feedback. With a welcome site it
+        # links the feedback page (recorded as ?from=confirm-email), and does
+        # not wait for the person to be in the wallet: if confirming or
+        # setting up goes wrong they never reach the wallet's own Share
+        # feedback button. Without one it names that button, as before.
+        ConfirmFeedbackHtml: !If
+          - HasWelcomeUrl
+          - !Sub "If anything goes wrong, even before your wallet is set up, tell us: <a href='${WelcomeUrl}/feedback?from=confirm-email' style='font-weight:600;'>Share feedback</a>."
+          - "Once you're in, use the Share feedback button in the wallet to tell us what works and what doesn't."
+        ConfirmFeedbackText: !If
+          - HasWelcomeUrl
+          - !Sub "If anything goes wrong, even before your wallet is set up, tell us: ${WelcomeUrl}/feedback?from=confirm-email"
+          - "Once you're in, use the Share feedback button in the wallet to tell us what works and what doesn't."
         ButtonStyle: display:inline-block;background:#4f46e5;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600;
         CreateAccountFunctionArn: !GetAtt LcwCreateAccountFunction.Arn
         FromEmail: !Ref FromEmail
@@ -441,13 +484,13 @@ Resources:
                     # wording has apostrophes); \n is JSONata's line break
                     Text:
                       Data: >-
-                        {% "Confirm your email address\n\nThanks for joining the Learner Credential Wallet alpha. Please confirm this is your email address to finish setting up your account.\n\nConfirm my email: ${ConfirmUrl}?token=" & $encodeUrlComponent($states.context.Task.Token) & "\n\nRemember: the alpha is for testing only, so use our test badge, not your real badges or certificates. Once you're in, use the Share feedback button in the wallet to tell us what works and what doesn't.\n\nIf you didn't sign up, you can ignore this email.\n\n${TextFoot}" %}
+                        {% "Confirm your email address\n\nThanks for joining the Learner Credential Wallet alpha. Please confirm this is your email address to finish setting up your account.\n\nConfirm my email: ${ConfirmUrl}?token=" & $encodeUrlComponent($states.context.Task.Token) & "\n\nRemember: the alpha is for testing only, so use our test badge, not your real badges or certificates. ${ConfirmFeedbackText}\n\nIf you didn't sign up, you can ignore this email.\n\n${TextFoot}" %}
                     Html:
                       Data: >-
                         {% "${EmailHead}<h1 style='font-size:22px;margin:16px 0;'>Confirm your email address</h1>
                         <p>Thanks for joining the Learner Credential Wallet alpha. Please confirm this is your email address to finish setting up your account.</p>
                         <p style='margin:24px 0;'><a href='${ConfirmUrl}?token=" & $encodeUrlComponent($states.context.Task.Token) & "' style='${ButtonStyle}'>Confirm my email</a></p>
-                        <p>Remember: the alpha is for testing only, so use our test badge, not your real badges or certificates. Once you're in, use the Share feedback button in the wallet to tell us what works and what doesn't.</p>
+                        <p>Remember: the alpha is for testing only, so use our test badge, not your real badges or certificates. ${ConfirmFeedbackHtml}</p>
                         <p style='font-size:14px;color:#6b7280;'>If you didn't sign up, you can ignore this email.</p>${EmailFoot}" %}
             Next: CreateAccount
           # Writes the account row and closes a limited registration code,
@@ -629,7 +672,7 @@ Resources:
           RECOVERY_KEY_ID: !Ref RecoveryKey
           FROM_EMAIL: !Ref FromEmail
           ORG_NAME: !Ref OrgName
-          LOGO_URL: !Ref LogoUrl
+          HEADER_LOGO_URL: !Ref HeaderLogoUrl
           WALLET_URL: !Ref WalletUrl
           TERMS_URL: !Ref TermsUrl
           PRIVACY_URL: !Ref PrivacyUrl
