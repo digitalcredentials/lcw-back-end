@@ -30,7 +30,11 @@ const RECOVERY_TABLE = process.env.RECOVERY_TABLE_NAME ?? "lcw-recovery";
 const KEY_ID = process.env.RECOVERY_KEY_ID;
 const FROM_EMAIL = process.env.FROM_EMAIL;
 const ORG_NAME = process.env.ORG_NAME ?? "";
-const LOGO_URL = process.env.LOGO_URL ?? "";
+// The stacked logo (mark with the name under it, one image) at the top of
+// the email, as at the top of the other account emails (template.yaml's
+// EmailHead): the double-size file, shown at half its width
+const HEADER_LOGO_URL = process.env.HEADER_LOGO_URL ?? "";
+const HEADER_LOGO_WIDTH = 120;
 const WALLET_URL = (process.env.WALLET_URL ?? "").replace(/\/+$/, "");
 // The alpha terms of use and the privacy notice, linked in the email's
 // footer when the deployment has them
@@ -52,8 +56,9 @@ const parseBody = (event) => {
     return JSON.parse(raw ?? "{}");
 };
 
+// For text and for attribute values in either kind of quotes
 const escapeHtml = (text) =>
-    String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
 async function getAccount(email) {
     const { Item } = await dynamo.send(new GetItemCommand({ TableName: ACCOUNTS_TABLE, Key: { email: { S: email } } }));
@@ -150,8 +155,14 @@ function emailBody({ code }) {
         "<!doctype html><html><body style='margin:0;padding:0;background:#f3f4f6;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#1f2937;'>" +
         "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' style='background:#f3f4f6;padding:24px 0;'><tr><td align='center'>" +
         "<table role='presentation' width='560' cellpadding='0' cellspacing='0' style='max-width:560px;width:100%;background:#ffffff;border-radius:12px;border:1px solid #e5e7eb;'>" +
-        `<tr><td style='padding:24px 32px 8px 32px;'>${LOGO_URL ? `<img src='${escapeHtml(LOGO_URL)}' alt='' width='44' height='44' style='vertical-align:middle;border:0;'>` : ""}` +
-        `<span style='font-size:16px;font-weight:600;vertical-align:middle;margin-left:10px;'>${escapeHtml(ORG_NAME)}</span></td></tr>` +
+        // The name is in the image, and is its alt text: an email app that
+        // blocks images shows it in the image's place. With no logo set,
+        // the name is typed.
+        `<tr><td style='padding:24px 32px 8px 32px;'>${
+            HEADER_LOGO_URL
+                ? `<img src='${escapeHtml(HEADER_LOGO_URL)}' alt='${escapeHtml(ORG_NAME)}' width='${HEADER_LOGO_WIDTH}' style='display:block;width:${HEADER_LOGO_WIDTH}px;height:auto;border:0;font-size:16px;font-weight:600;color:#1f2937;'>`
+                : `<span style='font-size:16px;font-weight:600;'>${escapeHtml(ORG_NAME)}</span>`
+        }</td></tr>` +
         "<tr><td style='padding:8px 32px 32px 32px;font-size:16px;line-height:1.5;'>" +
         "<h1 style='font-size:22px;margin:16px 0;'>Recover your account</h1>" +
         "<p>You asked to recover your Learner Credential Wallet alpha account. Your recovery code is:</p>" +

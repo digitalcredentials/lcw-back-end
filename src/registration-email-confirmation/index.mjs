@@ -17,7 +17,13 @@ const WALLET_URL = process.env.WALLET_URL ?? "https://lcw-sandbox.org";
 // to that page instead
 const SIGN_IN_URL = `${WALLET_URL.replace(/\/+$/, "")}/#/login`;
 const ORG_NAME = process.env.ORG_NAME ?? "Digital Credentials Commons";
+// The round mark: the page's tab icon
 const LOGO_URL = process.env.LOGO_URL ?? "https://digitalcredentials.github.io/badge-assets/dcc-commons-mark.png";
+// The stacked logo (mark with the name under it, one image) at the top of
+// the page, as at the top of the emails (template.yaml's EmailHead): the
+// double-size file, shown at half its width
+const HEADER_LOGO_URL = process.env.HEADER_LOGO_URL ?? "https://digitalcredentials.github.io/badge-assets/dcc-lockup-stacked-full@2x.png";
+const HEADER_LOGO_WIDTH = 120;
 const TABLE_NAME = process.env.TABLE_NAME ?? "lcw-accounts";
 const CONFIRMATION_INDEX = "confirmationKey-index";
 // How long the page keeps asking before it falls back to the email
@@ -32,8 +38,9 @@ export const confirmationKeyOf = (token) => createHash("sha256").update(token).d
 
 const BUTTON_STYLE = "display:inline-block;background:#4f46e5;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600;";
 
-// The same layout as the emails: logo and organisation name at the top, a
-// footer at the bottom. `body` is HTML the caller already escaped.
+// The same layout as the emails: the stacked logo at the top (the
+// organisation's name is in the image and is its alt text), a footer at the
+// bottom. `body` is HTML the caller already escaped.
 function page({ title, body }) {
   return `<!doctype html>
 <html lang="en">
@@ -47,8 +54,7 @@ function page({ title, body }) {
 <div style="max-width:560px;margin:40px auto;padding:0 16px;">
   <div style="background:#ffffff;border-radius:12px;border:1px solid #e5e7eb;">
     <div style="padding:24px 32px 8px 32px;">
-      <img src="${escapeHtml(LOGO_URL)}" alt="" width="44" height="44" style="vertical-align:middle;border:0;">
-      <span style="font-size:16px;font-weight:600;vertical-align:middle;margin-left:10px;">${escapeHtml(ORG_NAME)}</span>
+      <img src="${escapeHtml(HEADER_LOGO_URL)}" alt="${escapeHtml(ORG_NAME)}" width="${HEADER_LOGO_WIDTH}" style="display:block;width:${HEADER_LOGO_WIDTH}px;height:auto;border:0;font-size:16px;font-weight:600;color:#1f2937;">
     </div>
     <div style="padding:8px 32px 32px 32px;font-size:16px;line-height:1.5;">
       <h1 style="font-size:22px;margin:16px 0;">${escapeHtml(title)}</h1>

@@ -14,6 +14,7 @@ import { mockClient } from "aws-sdk-client-mock";
 process.env.RECOVERY_KEY_ID = "key-1";
 process.env.FROM_EMAIL = "wallet@example.org";
 process.env.ORG_NAME = "Example Org";
+process.env.HEADER_LOGO_URL = "https://assets.example.org/stacked@2x.png";
 process.env.WALLET_URL = "https://wallet.example.org";
 process.env.TERMS_URL = "https://example.org/terms";
 process.env.PRIVACY_URL = "https://example.org/privacy";
@@ -138,6 +139,14 @@ check("the recovery email links the wallet's recovery page by its # address",
   check("the recovery email ends with the footer, in both versions",
     [Body.Text.Data, Body.Html.Data].every((body) => body.includes("Example Org, hosted by Strada Education Foundation") &&
       body.includes("You're getting this because this address was used to sign up for the Learner Credential Wallet alpha.")));
+  // The stacked logo is one image (the name is in it, and is its alt
+  // text for an email app that blocks images), so nothing beside it can
+  // wrap under it on a phone
+  check("the recovery email's header is the stacked logo alone, with the organisation's name as its alt text",
+    Body.Html.Data.includes("<img src='https://assets.example.org/stacked@2x.png' alt='Example Org' width='120'") &&
+    !/<img[^>]*>\s*<span/.test(Body.Html.Data) && (Body.Html.Data.match(/<img /g) ?? []).length === 1);
+  check("the recovery email carries no feedback link (it is a security email)",
+    !/feedback/i.test(Body.Html.Data) && !/feedback/i.test(Body.Text.Data));
   check("the footer links the terms and the privacy notice the deployment sets",
     Body.Text.Data.includes("Alpha terms of use: https://example.org/terms") && Body.Text.Data.includes("Privacy notice: https://example.org/privacy") &&
     Body.Html.Data.includes("<a href='https://example.org/terms'") && Body.Html.Data.includes("<a href='https://example.org/privacy'"));
