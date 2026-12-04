@@ -132,16 +132,16 @@ function emailBody({ code }) {
     const link = WALLET_URL ? `${WALLET_URL}/#/forgot` : "";
     // The footer every account email ends with (the other three are the
     // registration state machine's, in template.yaml)
-    const hosted = `${ORG_NAME}, hosted by Strada Education Foundation`;
+    const sender = ORG_NAME;
     const why = "You're getting this because this address was used to sign up for the Learner Credential Wallet alpha.";
     const textFoot =
-        `${hosted}.` +
+        `${sender}.` +
         (TERMS_URL ? ` Alpha terms of use: ${TERMS_URL}` : "") +
         (PRIVACY_URL ? ` Privacy notice: ${PRIVACY_URL}` : "") +
         ` ${why}`;
     const footLink = (url, label) => ` &middot; <a href='${escapeHtml(url)}' style='color:#6b7280;'>${label}</a>`;
     const htmlFoot =
-        escapeHtml(hosted) +
+        escapeHtml(sender) +
         (TERMS_URL ? footLink(TERMS_URL, "Alpha terms of use") : "") +
         (PRIVACY_URL ? footLink(PRIVACY_URL, "Privacy notice") : "") +
         `. ${why}`;

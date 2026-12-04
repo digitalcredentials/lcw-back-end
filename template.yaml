@@ -423,7 +423,7 @@ Resources:
         EmailFoot: !Join
           - ''
           - - "</td></tr><tr><td style='padding:16px 32px;border-top:1px solid #e5e7eb;font-size:13px;color:#6b7280;'>"
-            - !Sub "${OrgName}, hosted by Strada Education Foundation"
+            - !Sub "${OrgName}"
             - !If [HasTermsUrl, !Sub " &middot; <a href='${TermsUrl}' style='color:#6b7280;'>Alpha terms of use</a>", '']
             - !If [HasPrivacyUrl, !Sub " &middot; <a href='${PrivacyUrl}' style='color:#6b7280;'>Privacy notice</a>", '']
             - ". You're getting this because this address was used to sign up for the Learner Credential Wallet alpha."
@@ -432,7 +432,7 @@ Resources:
         # break here would break the definition's JSON.
         TextFoot: !Join
           - ''
-          - - !Sub "${OrgName}, hosted by Strada Education Foundation."
+          - - !Sub "${OrgName}."
             - !If [HasTermsUrl, !Sub " Alpha terms of use: ${TermsUrl}", '']
             - !If [HasPrivacyUrl, !Sub " Privacy notice: ${PrivacyUrl}", '']
             - " You're getting this because this address was used to sign up for the Learner Credential Wallet alpha."

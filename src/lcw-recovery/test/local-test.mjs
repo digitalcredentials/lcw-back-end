@@ -137,7 +137,8 @@ check("the recovery email links the wallet's recovery page by its # address",
     [Body.Text.Data, Body.Html.Data].every((body) => body.includes("You asked to recover your Learner Credential Wallet alpha account.") &&
       body.includes("If you didn't ask for this, you can ignore this email. Nothing about your account has changed.")));
   check("the recovery email ends with the footer, in both versions",
-    [Body.Text.Data, Body.Html.Data].every((body) => body.includes("Example Org, hosted by Strada Education Foundation") &&
+    Body.Text.Data.includes("\n\nExample Org. Alpha terms of use: ") && Body.Html.Data.includes(">Example Org &middot; <a href=") &&
+    [Body.Text.Data, Body.Html.Data].every((body) => !/hosted by|Strada/.test(body) &&
       body.includes("You're getting this because this address was used to sign up for the Learner Credential Wallet alpha.")));
   // The stacked logo is one image (the name is in it, and is its alt
   // text for an email app that blocks images), so nothing beside it can
